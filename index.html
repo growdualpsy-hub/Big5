@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五大人格測驗</title>
+<style>
+body { font-family: Arial, sans-serif; background:#f7f7f8; margin:0; padding:20px; }
+h1 { text-align:center; }
+.container { max-width:800px; margin:0 auto; background:#fff; padding:20px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+.question { margin-bottom:20px; }
+.options label { display:block; margin:5px 0; }
+button { margin:10px 5px 0 0; padding:8px 14px; border:none; border-radius:6px; cursor:pointer; }
+button.primary { background:#333; color:#fff; }
+button.secondary { background:#e5e5e5; }
+.result { margin-top:20px; padding:15px; border-top:1px solid #ccc; }
+.bar { height:10px; background:#ddd; border-radius:5px; margin-top:5px; }
+.fill { height:10px; background:#333; border-radius:5px; }
+.group { margin-top:15px; }
+footer { text-align:center; font-size:12px; color:#666; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>五大人格測驗</h1>
+<p>請對下列敘述選擇您的同意程度：非常不同意(1) → 非常同意(5)。</p>
+<form id="testForm"></form>
+<button type="button" id="scoreBtn" class="primary">計分</button>
+<button type="button" id="resetBtn" class="secondary">重新填寫</button>
+<div id="result" class="result" style="display:none;"></div>
+<footer>© 果多心理測驗小工具</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+  { id:1, text:'我認為我是保守的', reverse:true, group:'A' },
+  { id:2, text:'我認為我是值得信任的', reverse:false, group:'B' },
+  { id:3, text:'我比較缺乏動力也有點懶', reverse:true, group:'C' },
+  { id:4, text:'我很放鬆也較少感到壓力', reverse:false, group:'D' },
+  { id:5, text:'我認為自己缺乏對藝術的興趣', reverse:true, group:'E' },
+  { id:6, text:'我很外向，喜歡社交', reverse:false, group:'A' },
+  { id:7, text:'我蠻容易注意到別人的缺點', reverse:true, group:'B' },
+  { id:8, text:'我做事情細心且周全', reverse:false, group:'C' },
+  { id:9, text:'我蠻容易焦慮緊張的', reverse:true, group:'D' },
+  { id:10, text:'我的想像力很豐富', reverse:false, group:'E' },
+];
+const GROUPS = {
+  A:'外向性', B:'親和性', C:'盡責性', D:'神經性', E:'開放性'
+};
+
+const form = document.getElementById('testForm');
+QUESTIONS.forEach(q => {
+  const div = document.createElement('div');
+  div.className='question';
+  const title = document.createElement('div');
+  title.textContent = '第 '+q.id+' 題：'+q.text;
+  div.appendChild(title);
+  const opts = document.createElement('div');
+  opts.className='options';
+  for (let i=1;i<=5;i++){
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type='radio';
+    input.name='q'+q.id;
+    input.value=i;
+    label.appendChild(input);
+    label.append(' '+['非常不同意','不同意','普通','同意','非常同意'][i-1]+' ('+i+')');
+    opts.appendChild(label);
+  }
+  div.appendChild(opts);
+  form.appendChild(div);
+});
+
+function reverseScore(val){ return 6 - val; }
+
+document.getElementById('scoreBtn').addEventListener('click', () => {
+  const answers = {};
+  for (const q of QUESTIONS) {
+    const sel = document.querySelector('input[name=q'+q.id+']:checked');
+    if (!sel) { alert('請完成所有題目'); return; }
+    answers[q.id] = Number(sel.value);
+  }
+  const groupScores = {A:0,B:0,C:0,D:0,E:0};
+  const groupCount = {A:0,B:0,C:0,D:0,E:0};
+  QUESTIONS.forEach(q => {
+    const raw = answers[q.id];
+    const scored = q.reverse? reverseScore(raw): raw;
+    groupScores[q.group] += scored;
+    groupCount[q.group]++;
+  });
+  let total = 0;
+  for (const k in groupScores) total += groupScores[k];
+  const resultDiv = document.getElementById('result');
+  resultDiv.style.display='block';
+  resultDiv.innerHTML = '<h3>測驗結果</h3><p>總分（已處理反向題）：'+total+'</p>';
+  for (const k in GROUPS){
+    const sum = groupScores[k];
+    const avg = (sum/groupCount[k]).toFixed(2);
+    const percent = Math.round((sum/(groupCount[k]*5))*100);
+    const g = document.createElement('div');
+    g.className='group';
+    g.innerHTML = '<strong>'+GROUPS[k]+'</strong>：'+sum+' 分（平均 '+avg+'）'+
+      '<div class="bar"><div class="fill" style="width:'+percent+'%"></div></div>';
+    resultDiv.appendChild(g);
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  form.reset();
+  document.getElementById('result').style.display='none';
+  document.getElementById('result').innerHTML='';
+});
+</script>
+</body>
+</html>
